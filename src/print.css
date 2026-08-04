@@ -1,0 +1,11 @@
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  /* Leaflet's zoom buttons and attribution are interactive chrome, not part of the record. */
+  .leaflet-control-zoom,
+  .leaflet-control-attribution {
+    display: none !important;
+  }
+}
