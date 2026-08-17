@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, Divider, Grid, Link, Stack, Typography } from '@mui/material';
 import { PageHeader } from '../../../components/PageHeader';
 import { EmptyState } from '../../../components/EmptyState';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { PhotoGallery } from '../../../components/PhotoGallery';
 import { QrCodeDisplay } from '../../../components/QrCodeDisplay';
 import { PrintButton } from '../../../components/PrintButton';
@@ -15,7 +16,13 @@ import { LocationMap } from '../../haulTickets/components/LocationMap';
 
 export function TruckDetailPage() {
   const { truckId = '' } = useParams();
-  const { data: truck, isLoading } = useQuery({
+  const {
+    data: truck,
+    isLoading,
+    isError: truckError,
+    error: truckErrorObj,
+    refetch: refetchTruck,
+  } = useQuery({
     queryKey: queryKeys.truck(truckId),
     queryFn: () => getTruck(truckId),
   });
@@ -25,6 +32,9 @@ export function TruckDetailPage() {
   });
 
   if (isLoading) return null;
+  if (truckError) {
+    return <QueryErrorState error={truckErrorObj} onRetry={() => refetchTruck()} />;
+  }
   if (!truck) {
     return <EmptyState title="Truck not found" description="It may not have been certified yet." />;
   }

@@ -11,6 +11,7 @@ import { QrCodeDisplay } from '../../../components/QrCodeDisplay';
 import { QrScannerDialog } from '../../../components/QrScannerDialog';
 import { ScanTextField } from '../../../components/ScanTextField';
 import { ProjectField } from '../../../components/ProjectField';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { useCurrentLocation } from '../../../lib/useCurrentLocation';
 import { useAddressAutofill } from '../../../lib/useAddressAutofill';
 import { useScopedProjects } from '../../../lib/useScopedProjects';
@@ -33,12 +34,25 @@ export function NewLoadTicketPage() {
     queryKey: queryKeys.debrisTypes,
     queryFn: getDebrisTypes,
   });
+  const { data: suggestedBarcode } = useQuery({
+    queryKey: queryKeys.suggestedHaulTicketBarcode,
+    queryFn: getSuggestedPaperTicketBarcode,
+  });
 
   const [projectId, setProjectId] = useState('');
   const [truckId, setTruckId] = useState('');
   const [truckScanError, setTruckScanError] = useState<string | null>(null);
   const [truckScannerOpen, setTruckScannerOpen] = useState(false);
-  const [paperTicketBarcode, setPaperTicketBarcode] = useState(getSuggestedPaperTicketBarcode());
+  const [paperTicketBarcode, setPaperTicketBarcode] = useState('');
+
+  useEffect(() => {
+    if (suggestedBarcode && !paperTicketBarcode) setPaperTicketBarcode(suggestedBarcode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggestedBarcode]);
+
+  const nextSuggestedBarcode = async () => {
+    setPaperTicketBarcode(await getSuggestedPaperTicketBarcode());
+  };
   const [debrisTypeId, setDebrisTypeId] = useState('');
   const [lat, setLat] = useState(0);
   const [lng, setLng] = useState(0);
@@ -102,7 +116,7 @@ export function NewLoadTicketPage() {
         <QueuedOfflineNotice
           title="New Load Ticket"
           onDone={() => {
-            setPaperTicketBarcode(getSuggestedPaperTicketBarcode());
+            nextSuggestedBarcode();
             setTruckId('');
             setPhotos([]);
             setSignature(null);
@@ -127,7 +141,7 @@ export function NewLoadTicketPage() {
           <Link
             component="button"
             onClick={() => {
-              setPaperTicketBarcode(getSuggestedPaperTicketBarcode());
+              nextSuggestedBarcode();
               setTruckId('');
               setPhotos([]);
               setSignature(null);
@@ -249,6 +263,8 @@ export function NewLoadTicketPage() {
         onChange={setSignature}
         savedValue={user?.signatureDataUrl}
       />
+
+      <ErrorAlert error={startLoadMutation.error} />
 
       <Button
         variant="contained"

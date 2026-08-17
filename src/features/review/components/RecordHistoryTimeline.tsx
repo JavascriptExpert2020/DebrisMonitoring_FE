@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Box, Stack, Typography } from '@mui/material';
 import { queryKeys } from '../../../lib/queryKeys';
 import { getReviewHistory } from '../api';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import type { ReviewAction } from '../../../types/domain';
 
 const ACTION_COLOR: Record<ReviewAction, string> = {
@@ -13,10 +14,18 @@ const ACTION_COLOR: Record<ReviewAction, string> = {
 };
 
 export function RecordHistoryTimeline({ recordId }: { recordId: string }) {
-  const { data: history = [] } = useQuery({
+  const {
+    data: history = [],
+    isError,
+    error,
+  } = useQuery({
     queryKey: queryKeys.reviewHistory(recordId),
     queryFn: () => getReviewHistory(recordId),
   });
+
+  if (isError) {
+    return <ErrorAlert error={error} />;
+  }
 
   if (history.length === 0) {
     return (

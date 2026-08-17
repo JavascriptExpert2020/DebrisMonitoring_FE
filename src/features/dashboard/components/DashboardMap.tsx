@@ -6,6 +6,7 @@ import { queryKeys } from '../../../lib/queryKeys';
 import { getHaulTickets } from '../../haulTickets/api';
 import { getHtsTickets } from '../../htsTickets/api';
 import { createPinIcon } from '../../../lib/mapPinIcon';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { useAuth } from '../../../auth/AuthContext';
 import { getAccessibleProjectIds, projectScopeKey } from '../../../lib/projectScope';
 
@@ -18,14 +19,18 @@ export function DashboardMap() {
   const accessibleProjectIds = getAccessibleProjectIds(user);
   const scopeKey = projectScopeKey(user);
 
-  const { data: haulTickets = [] } = useQuery({
+  const { data: haulTickets = [], isError: haulError, error: haulErrorObj } = useQuery({
     queryKey: queryKeys.haulTickets,
     queryFn: getHaulTickets,
   });
-  const { data: htsTickets = [] } = useQuery({
+  const { data: htsTickets = [], isError: htsError, error: htsErrorObj } = useQuery({
     queryKey: queryKeys.htsTickets,
     queryFn: getHtsTickets,
   });
+
+  if (haulError || htsError) {
+    return <ErrorAlert error={haulErrorObj ?? htsErrorObj} />;
+  }
 
   const inScope = (projectId: string) => !accessibleProjectIds || accessibleProjectIds.includes(projectId);
 

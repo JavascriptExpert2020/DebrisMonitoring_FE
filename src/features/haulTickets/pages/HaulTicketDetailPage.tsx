@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { PageHeader } from '../../../components/PageHeader';
 import { EmptyState } from '../../../components/EmptyState';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { PhotoGallery } from '../../../components/PhotoGallery';
 import { ReviewStatusChip } from '../../../components/ReviewStatusChip';
 import { QrCodeDisplay } from '../../../components/QrCodeDisplay';
@@ -47,7 +48,13 @@ export function HaulTicketDetailPage() {
   const [amending, setAmending] = useState<'load' | 'measure' | 'disposal' | null>(null);
   const [amendFullPercent, setAmendFullPercent] = useState<number>(DEFAULT_FULL_PERCENT);
 
-  const { data: ticket, isLoading } = useQuery({
+  const {
+    data: ticket,
+    isLoading,
+    isError: ticketError,
+    error: ticketErrorObj,
+    refetch: refetchTicket,
+  } = useQuery({
     queryKey: queryKeys.haulTicket(ticketId),
     queryFn: () => getHaulTicket(ticketId),
   });
@@ -114,6 +121,9 @@ export function HaulTicketDetailPage() {
   });
 
   if (isLoading) return null;
+  if (ticketError) {
+    return <QueryErrorState error={ticketErrorObj} onRetry={() => refetchTicket()} />;
+  }
   if (!ticket) {
     return <EmptyState title="Ticket not found" />;
   }
@@ -375,12 +385,16 @@ export function HaulTicketDetailPage() {
                 <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600 }}>
                   Review History
                 </Typography>
-                <RecordHistoryTimeline recordId={ticket.id} />
-                {canReview && (
+                {canReview ? (
                   <>
+                    <RecordHistoryTimeline recordId={ticket.id} />
                     <Divider sx={{ my: 2 }} />
                     <ApprovalActionBar recordId={ticket.id} recordType="HaulTicket" />
                   </>
+                ) : (
+                  <Typography variant="body2" color="text.secondary">
+                    Visible to project managers and administrators.
+                  </Typography>
                 )}
               </CardContent>
             </Card>
@@ -394,6 +408,7 @@ export function HaulTicketDetailPage() {
           title="Amend Load Section"
           initialPhotos={ticket.loadSection.photos}
           submitting={amendLoadMutation.isPending}
+          error={amendLoadMutation.error}
           onClose={() => setAmending(null)}
           onSubmit={(photos, signature) => amendLoadMutation.mutate({ photos, signature })}
         />
@@ -404,6 +419,7 @@ export function HaulTicketDetailPage() {
           title="Amend Measure Section"
           initialPhotos={ticket.measureSection.photos}
           submitting={amendMeasureMutation.isPending}
+          error={amendMeasureMutation.error}
           onClose={() => setAmending(null)}
           onSubmit={(photos, signature) => amendMeasureMutation.mutate({ photos, signature })}
           extraFields={
@@ -428,6 +444,7 @@ export function HaulTicketDetailPage() {
           title="Amend Disposal Section"
           initialPhotos={ticket.disposalSection.photos}
           submitting={amendDisposalMutation.isPending}
+          error={amendDisposalMutation.error}
           onClose={() => setAmending(null)}
           onSubmit={(photos, signature) => amendDisposalMutation.mutate({ photos, signature })}
         />

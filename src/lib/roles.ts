@@ -51,12 +51,14 @@ const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     ...FIELD_ENTRY_PERMISSIONS,
   ],
   ClientViewer: ['dashboard:view', 'trucks:view', 'tickets:view', 'reports:view'],
-  // Pure field roles get *only* their field-capture permission — their whole
-  // session is the mobile app, not the office dashboard (doc's device split).
-  TruckCertifier: ['trucks:certify'],
-  FieldMonitor: ['tickets:createLoad'],
-  TowerMonitor: ['tickets:createMeasure', 'tickets:createDisposal'],
-  HtsMonitor: ['hts:create'],
+  // Pure field roles get *only* their field-capture permission, plus the
+  // view permission their own field "History" screen needs (MyTicketsPage) —
+  // their whole session is the mobile app, not the office dashboard (doc's
+  // device split), but they still need to read back what they've submitted.
+  TruckCertifier: ['trucks:certify', 'trucks:view'],
+  FieldMonitor: ['tickets:createLoad', 'tickets:view'],
+  TowerMonitor: ['tickets:createMeasure', 'tickets:createDisposal', 'tickets:view'],
+  HtsMonitor: ['hts:create', 'tickets:view'],
 };
 
 const FIELD_ONLY_ROLES: Role[] = ['TruckCertifier', 'FieldMonitor', 'TowerMonitor', 'HtsMonitor'];

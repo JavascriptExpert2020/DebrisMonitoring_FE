@@ -5,10 +5,11 @@ import type { GridColDef } from '@mui/x-data-grid';
 import { PageHeader } from '../../../components/PageHeader';
 import { DataTable } from '../../../components/DataTable';
 import { PrintButton } from '../../../components/PrintButton';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { queryKeys } from '../../../lib/queryKeys';
 import { getProductionReport } from '../api';
 import { useAuth } from '../../../auth/AuthContext';
-import { getAccessibleProjectIds, projectScopeKey } from '../../../lib/projectScope';
+import { projectScopeKey } from '../../../lib/projectScope';
 import { downloadCsv } from '../../../lib/csvExport';
 
 function StatTile({ label, value }: { label: string; value: string | number }) {
@@ -28,10 +29,15 @@ function StatTile({ label, value }: { label: string; value: string | number }) {
 
 export function ProductionReportPage() {
   const { user } = useAuth();
-  const accessibleProjectIds = getAccessibleProjectIds(user);
-  const { data: report, isLoading } = useQuery({
+  const {
+    data: report,
+    isLoading,
+    isError: reportError,
+    error: reportErrorObj,
+    refetch: refetchReport,
+  } = useQuery({
     queryKey: queryKeys.productionReport(projectScopeKey(user)),
-    queryFn: () => getProductionReport(accessibleProjectIds),
+    queryFn: getProductionReport,
   });
 
   const byDebrisTypeColumns: GridColDef[] = [
@@ -61,6 +67,10 @@ export function ProductionReportPage() {
       valueFormatter: (value: number) => `${value.toFixed(1)} cyd`,
     },
   ];
+
+  if (reportError) {
+    return <QueryErrorState error={reportErrorObj} onRetry={() => refetchReport()} />;
+  }
 
   return (
     <>
@@ -119,7 +129,7 @@ export function ProductionReportPage() {
         rows={report?.byDebrisType ?? []}
         columns={byDebrisTypeColumns}
         loading={isLoading}
-        getRowId={(row) => row.debrisTypeName}
+        getRowId={(row) => row.debrisTypeId}
         hideFooterPagination
         initialState={{ pagination: { paginationModel: { pageSize: 100 } } }}
         sx={{ mb: 3 }}

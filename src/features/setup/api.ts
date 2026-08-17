@@ -1,91 +1,74 @@
-import { delay } from '../../lib/fakeApi';
-import { projectsFixture } from '../../mocks/fixtures/projects';
-import { debrisTypesFixture } from '../../mocks/fixtures/debrisTypes';
-import { sitesFixture } from '../../mocks/fixtures/sites';
-import { usersFixture } from '../../mocks/fixtures/users';
+import { apiClient } from '../../lib/apiClient';
+import { isNotFoundError } from '../../lib/errorMessage';
 import type { AppUser, Contract, DebrisType, Project, Site } from './types';
 
-// In-memory session store standing in for a real backend — mutations persist
-// for the life of the tab, reset on reload.
-const projects: Project[] = [...projectsFixture];
-const debrisTypes: DebrisType[] = [...debrisTypesFixture];
-const sites: Site[] = [...sitesFixture];
-const users: AppUser[] = [...usersFixture];
-
-let idCounter = 1000;
-function nextId(prefix: string) {
-  idCounter += 1;
-  return `${prefix}-${idCounter}`;
-}
-
 export async function getProjects(): Promise<Project[]> {
-  return delay([...projects]);
+  const { data } = await apiClient.get<{ projects: Project[] }>('/projects');
+  return data.projects;
 }
 
 export async function getProject(id: string): Promise<Project | undefined> {
-  return delay(projects.find((p) => p.id === id));
+  try {
+    const { data } = await apiClient.get<{ project: Project }>(`/projects/${id}`);
+    return data.project;
+  } catch (error) {
+    if (isNotFoundError(error)) return undefined;
+    throw error;
+  }
 }
 
 export async function createProject(input: Omit<Project, 'id' | 'createdAt'>): Promise<Project> {
-  const project: Project = { ...input, id: nextId('project'), createdAt: new Date().toISOString() };
-  projects.push(project);
-  return delay(project);
+  const { data } = await apiClient.post<{ project: Project }>('/projects', input);
+  return data.project;
 }
 
 export async function addContract(
   projectId: string,
   input: Omit<Contract, 'id' | 'awardedAt'>,
 ): Promise<Project> {
-  const project = projects.find((p) => p.id === projectId);
-  if (!project) throw new Error(`Project ${projectId} not found`);
-  const contract: Contract = { ...input, id: nextId('contract'), awardedAt: new Date().toISOString() };
-  project.contracts.push(contract);
-  return delay(project);
+  const { data } = await apiClient.post<{ project: Project }>(`/projects/${projectId}/contracts`, input);
+  return data.project;
 }
 
 export async function getDebrisTypes(): Promise<DebrisType[]> {
-  return delay([...debrisTypes]);
+  const { data } = await apiClient.get<{ debrisTypes: DebrisType[] }>('/debris-types');
+  return data.debrisTypes;
 }
 
 export async function createDebrisType(input: Omit<DebrisType, 'id'>): Promise<DebrisType> {
-  const debrisType: DebrisType = { ...input, id: nextId('debris') };
-  debrisTypes.push(debrisType);
-  return delay(debrisType);
+  const { data } = await apiClient.post<{ debrisType: DebrisType }>('/debris-types', input);
+  return data.debrisType;
 }
 
 export async function updateDebrisType(
   id: string,
   patch: Partial<Omit<DebrisType, 'id'>>,
 ): Promise<DebrisType> {
-  const existing = debrisTypes.find((d) => d.id === id);
-  if (!existing) throw new Error(`Debris type ${id} not found`);
-  Object.assign(existing, patch);
-  return delay(existing);
+  const { data } = await apiClient.patch<{ debrisType: DebrisType }>(`/debris-types/${id}`, patch);
+  return data.debrisType;
 }
 
 export async function getSites(): Promise<Site[]> {
-  return delay([...sites]);
+  const { data } = await apiClient.get<{ sites: Site[] }>('/sites');
+  return data.sites;
 }
 
 export async function createSite(input: Omit<Site, 'id'>): Promise<Site> {
-  const site: Site = { ...input, id: nextId('site') };
-  sites.push(site);
-  return delay(site);
+  const { data } = await apiClient.post<{ site: Site }>('/sites', input);
+  return data.site;
 }
 
 export async function getUsers(): Promise<AppUser[]> {
-  return delay([...users]);
+  const { data } = await apiClient.get<{ users: AppUser[] }>('/users');
+  return data.users;
 }
 
 export async function createUser(input: Omit<AppUser, 'id'>): Promise<AppUser> {
-  const user: AppUser = { ...input, id: nextId('user') };
-  users.push(user);
-  return delay(user);
+  const { data } = await apiClient.post<{ user: AppUser }>('/users', input);
+  return data.user;
 }
 
 export async function updateUser(id: string, patch: Partial<Omit<AppUser, 'id'>>): Promise<AppUser> {
-  const existing = users.find((u) => u.id === id);
-  if (!existing) throw new Error(`User ${id} not found`);
-  Object.assign(existing, patch);
-  return delay(existing);
+  const { data } = await apiClient.patch<{ user: AppUser }>(`/users/${id}`, patch);
+  return data.user;
 }

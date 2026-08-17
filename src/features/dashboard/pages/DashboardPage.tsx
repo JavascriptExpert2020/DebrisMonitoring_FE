@@ -7,11 +7,12 @@ import ParkOutlinedIcon from '@mui/icons-material/ParkOutlined';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import RuleOutlinedIcon from '@mui/icons-material/RuleOutlined';
 import { PageHeader } from '../../../components/PageHeader';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { queryKeys } from '../../../lib/queryKeys';
 import { getDashboardSummary } from '../api';
 import { DashboardMap } from '../components/DashboardMap';
 import { useAuth } from '../../../auth/AuthContext';
-import { getAccessibleProjectIds, projectScopeKey } from '../../../lib/projectScope';
+import { projectScopeKey } from '../../../lib/projectScope';
 
 const TILES = [
   {
@@ -49,10 +50,15 @@ const TILES = [
 export function DashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const accessibleProjectIds = getAccessibleProjectIds(user);
-  const { data: summary, isLoading } = useQuery({
+  const {
+    data: summary,
+    isLoading,
+    isError: summaryError,
+    error: summaryErrorObj,
+    refetch: refetchSummary,
+  } = useQuery({
     queryKey: queryKeys.dashboardSummary(projectScopeKey(user)),
-    queryFn: () => getDashboardSummary(accessibleProjectIds),
+    queryFn: getDashboardSummary,
   });
 
   return (
@@ -61,6 +67,7 @@ export function DashboardPage() {
         title="Operations Dashboard"
         description="Live counts across every project — where the work stands right now."
       />
+      {summaryError && <QueryErrorState error={summaryErrorObj} onRetry={() => refetchSummary()} />}
       <Grid container spacing={2}>
         {TILES.map((tile) => (
           <Grid key={tile.key} size={{ xs: 12, sm: 6, md: 4 }}>

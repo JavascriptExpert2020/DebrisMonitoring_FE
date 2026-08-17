@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { GridColDef } from '@mui/x-data-grid';
 import { PageHeader } from '../../../components/PageHeader';
 import { DataTable } from '../../../components/DataTable';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { queryKeys } from '../../../lib/queryKeys';
 import { getTrucks } from '../api';
 import { getHaulTickets } from '../../haulTickets/api';
@@ -14,7 +15,13 @@ import { canAccessProject } from '../../../lib/projectScope';
 export function TrucksPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: allTrucks = [], isLoading } = useQuery({ queryKey: queryKeys.trucks, queryFn: getTrucks });
+  const {
+    data: allTrucks = [],
+    isLoading,
+    isError: trucksError,
+    error: trucksErrorObj,
+    refetch: refetchTrucks,
+  } = useQuery({ queryKey: queryKeys.trucks, queryFn: getTrucks });
   const { data: haulTickets = [] } = useQuery({
     queryKey: queryKeys.haulTickets,
     queryFn: getHaulTickets,
@@ -61,13 +68,17 @@ export function TrucksPage() {
         title="Trucks"
         description="Every certified truck — the capacity here is the number every one of its loads is measured against."
       />
-      <DataTable
-        rows={trucks}
-        columns={columns}
-        loading={isLoading}
-        onRowClick={(params) => navigate(`/trucks/${params.id}`)}
-        sx={{ cursor: 'pointer' }}
-      />
+      {trucksError ? (
+        <QueryErrorState error={trucksErrorObj} onRetry={() => refetchTrucks()} />
+      ) : (
+        <DataTable
+          rows={trucks}
+          columns={columns}
+          loading={isLoading}
+          onRowClick={(params) => navigate(`/trucks/${params.id}`)}
+          sx={{ cursor: 'pointer' }}
+        />
+      )}
     </>
   );
 }

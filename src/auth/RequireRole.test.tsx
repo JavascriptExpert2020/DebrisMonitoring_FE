@@ -1,24 +1,27 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { Provider as ReduxProvider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './AuthContext';
+import { createAuthStore } from '../store/store';
 import { RequireRole } from './RequireRole';
 import type { AuthUser } from './AuthContext';
-
-const STORAGE_KEY = 'debris-monitoring:auth-user';
+import { AUTH_STORAGE_KEY } from '../lib/authStorage';
 
 function setStoredUser(user: AuthUser | null) {
   if (user) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
   } else {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(AUTH_STORAGE_KEY);
   }
 }
 
 function renderGuarded(permission: Parameters<typeof RequireRole>[0]['permission']) {
+  // Fresh store per render — it reads localStorage once at creation, so this
+  // must come after setStoredUser() and must not reuse a store across tests.
+  const store = createAuthStore();
   return render(
     <MemoryRouter initialEntries={['/protected']}>
-      <AuthProvider>
+      <ReduxProvider store={store}>
         <Routes>
           <Route path="/login" element={<div>Login Page</div>} />
           <Route
@@ -30,7 +33,7 @@ function renderGuarded(permission: Parameters<typeof RequireRole>[0]['permission
             }
           />
         </Routes>
-      </AuthProvider>
+      </ReduxProvider>
     </MemoryRouter>,
   );
 }
@@ -48,13 +51,25 @@ describe('RequireRole', () => {
   });
 
   it('renders children when the signed-in role has the permission', () => {
-    setStoredUser({ id: 'u1', name: 'Priya', role: 'ProjectManager', projectIds: ['project-1'] });
+    setStoredUser({
+      id: 'u1',
+      name: 'Priya',
+      role: 'ProjectManager',
+      projectIds: ['project-1'],
+      token: 'test-token',
+    });
     renderGuarded('review:act');
     expect(screen.getByText('Protected Content')).toBeInTheDocument();
   });
 
   it('blocks access when the signed-in role lacks the permission', () => {
-    setStoredUser({ id: 'u2', name: 'Auditor', role: 'ClientViewer', projectIds: ['project-1'] });
+    setStoredUser({
+      id: 'u2',
+      name: 'Auditor',
+      role: 'ClientViewer',
+      projectIds: ['project-1'],
+      token: 'test-token',
+    });
     renderGuarded('setup:edit');
     expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
     expect(screen.getByText(/does not have access/i)).toBeInTheDocument();

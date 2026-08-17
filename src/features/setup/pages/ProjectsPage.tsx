@@ -19,6 +19,8 @@ import type { GridColDef } from '@mui/x-data-grid';
 import { PageHeader } from '../../../components/PageHeader';
 import { DataTable } from '../../../components/DataTable';
 import { StatusChip } from '../../../components/StatusChip';
+import { ErrorAlert } from '../../../components/ErrorAlert';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { queryKeys } from '../../../lib/queryKeys';
 import { createProject, getProjects, getUsers } from '../api';
 import { useAuth } from '../../../auth/AuthContext';
@@ -41,7 +43,13 @@ export function ProjectsPage() {
   const canEdit = Boolean(user && hasPermission(user.role, 'setup:edit'));
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const { data: projects = [], isLoading } = useQuery({
+  const {
+    data: projects = [],
+    isLoading,
+    isError: projectsError,
+    error: projectsErrorObj,
+    refetch: refetchProjects,
+  } = useQuery({
     queryKey: queryKeys.projects,
     queryFn: getProjects,
   });
@@ -127,19 +135,24 @@ export function ProjectsPage() {
           )
         }
       />
-      <DataTable
-        rows={projects}
-        columns={columns}
-        loading={isLoading}
-        onRowClick={(params) => navigate(`/setup/projects/${params.id}`)}
-        sx={{ cursor: 'pointer' }}
-      />
+      {projectsError ? (
+        <QueryErrorState error={projectsErrorObj} onRetry={() => refetchProjects()} />
+      ) : (
+        <DataTable
+          rows={projects}
+          columns={columns}
+          loading={isLoading}
+          onRowClick={(params) => navigate(`/setup/projects/${params.id}`)}
+          sx={{ cursor: 'pointer' }}
+        />
+      )}
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>New Project</DialogTitle>
         <form onSubmit={handleSubmit((values) => createMutation.mutate(values))}>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
+              <ErrorAlert error={createMutation.error} />
               <Controller
                 name="name"
                 control={control}

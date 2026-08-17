@@ -14,6 +14,7 @@ import type { GridColDef } from '@mui/x-data-grid';
 import { PageHeader } from '../../../components/PageHeader';
 import { DataTable } from '../../../components/DataTable';
 import { EmptyState } from '../../../components/EmptyState';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { StatusChip } from '../../../components/StatusChip';
 import { queryKeys } from '../../../lib/queryKeys';
 import { getReviewQueue } from '../api';
@@ -29,7 +30,13 @@ export function ReviewQueuePage() {
   const { user } = useAuth();
   const [selected, setSelected] = useState<ReviewQueueItem | null>(null);
 
-  const { data: allQueue = [], isLoading } = useQuery({
+  const {
+    data: allQueue = [],
+    isLoading,
+    isError: queueError,
+    error: queueErrorObj,
+    refetch: refetchQueue,
+  } = useQuery({
     queryKey: queryKeys.reviewQueue,
     queryFn: getReviewQueue,
   });
@@ -71,7 +78,9 @@ export function ReviewQueuePage() {
         title="Review Queue"
         description="Every record produced in the field, waiting on a decision — approve, reject, ask for a correction, flag, or close."
       />
-      {!isLoading && queue.length === 0 ? (
+      {queueError ? (
+        <QueryErrorState error={queueErrorObj} onRetry={() => refetchQueue()} />
+      ) : !isLoading && queue.length === 0 ? (
         <EmptyState title="Queue is empty" description="All submitted records have been reviewed." />
       ) : (
         <DataTable

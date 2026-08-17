@@ -19,6 +19,8 @@ import { PageHeader } from '../../../components/PageHeader';
 import { DataTable } from '../../../components/DataTable';
 import { StatusChip } from '../../../components/StatusChip';
 import { LocationPicker } from '../../../components/LocationPicker';
+import { ErrorAlert } from '../../../components/ErrorAlert';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { queryKeys } from '../../../lib/queryKeys';
 import { createSite, getProjects, getSites } from '../api';
 import { useAuth } from '../../../auth/AuthContext';
@@ -53,7 +55,13 @@ export function SitesPage() {
   const canEdit = Boolean(user && hasPermission(user.role, 'setup:edit'));
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const { data: sites = [], isLoading } = useQuery({ queryKey: queryKeys.sites, queryFn: getSites });
+  const {
+    data: sites = [],
+    isLoading,
+    isError: sitesError,
+    error: sitesErrorObj,
+    refetch: refetchSites,
+  } = useQuery({ queryKey: queryKeys.sites, queryFn: getSites });
   const { data: projects = [] } = useQuery({ queryKey: queryKeys.projects, queryFn: getProjects });
 
   const { control, handleSubmit, reset, setValue } = useForm<SiteFormValues>({
@@ -122,13 +130,18 @@ export function SitesPage() {
           )
         }
       />
-      <DataTable rows={sites} columns={columns} loading={isLoading} />
+      {sitesError ? (
+        <QueryErrorState error={sitesErrorObj} onRetry={() => refetchSites()} />
+      ) : (
+        <DataTable rows={sites} columns={columns} loading={isLoading} />
+      )}
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>New Site</DialogTitle>
         <form onSubmit={handleSubmit((values) => createMutation.mutate(values))}>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
+              <ErrorAlert error={createMutation.error} />
               <Controller
                 name="name"
                 control={control}

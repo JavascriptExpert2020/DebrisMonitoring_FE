@@ -22,6 +22,7 @@ import { QueuedOfflineNotice } from '../../../components/QueuedOfflineNotice';
 import { QrScannerDialog } from '../../../components/QrScannerDialog';
 import { ProjectField } from '../../../components/ProjectField';
 import { LocationPicker } from '../../../components/LocationPicker';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { queryKeys } from '../../../lib/queryKeys';
 import { getDebrisTypes, getSites } from '../../setup/api';
 import { getTrucks } from '../../trucks/api';
@@ -234,6 +235,8 @@ export function MeasureTicketPage() {
         </Button>
       </Stack>
 
+      <ErrorAlert error={lookupMutation.error} />
+
       {lookupDone && !foundTicket && (
         <Alert severity="warning">
           No ticket found awaiting Measure for this barcode yet. You can still submit — it'll join
@@ -316,6 +319,8 @@ export function MeasureTicketPage() {
         onChange={setSignature}
         savedValue={user?.signatureDataUrl}
       />
+
+      <ErrorAlert error={submitMutation.error} />
 
       <Button
         variant="contained"

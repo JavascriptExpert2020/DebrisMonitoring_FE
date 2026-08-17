@@ -5,6 +5,8 @@ import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
 import { PageHeader } from '../../../components/PageHeader';
 import { EmptyState } from '../../../components/EmptyState';
 import { StatusChip } from '../../../components/StatusChip';
+import { ErrorAlert } from '../../../components/ErrorAlert';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { queryKeys } from '../../../lib/queryKeys';
 import {
   addReconciliationCandidate,
@@ -104,7 +106,13 @@ export function ReconciliationPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: allItems = [], isLoading } = useQuery({
+  const {
+    data: allItems = [],
+    isLoading,
+    isError: itemsError,
+    error: itemsErrorObj,
+    refetch: refetchItems,
+  } = useQuery({
     queryKey: queryKeys.reconciliationItems,
     queryFn: getReconciliationItems,
   });
@@ -126,7 +134,7 @@ export function ReconciliationPage() {
   });
 
   const joinMutation = useMutation({
-    mutationFn: (itemId: string) => joinReconciliationTickets(itemId, user?.name ?? 'Unknown'),
+    mutationFn: (itemId: string) => joinReconciliationTickets(itemId),
     onSuccess: invalidate,
   });
 
@@ -139,7 +147,10 @@ export function ReconciliationPage() {
         title="Reconciliation"
         description="Ticket halves that never matched — usually a mistyped barcode. This is a safety net, not a routine task."
       />
-      {isLoading ? null : openItems.length === 0 ? (
+      <ErrorAlert error={attachMutation.error ?? joinMutation.error} sx={{ mb: 2 }} />
+      {itemsError ? (
+        <QueryErrorState error={itemsErrorObj} onRetry={() => refetchItems()} />
+      ) : isLoading ? null : openItems.length === 0 ? (
         <EmptyState title="Nothing to reconcile" description="Every ticket has found its match." />
       ) : (
         <Stack spacing={2}>

@@ -22,6 +22,8 @@ import { z } from 'zod';
 import { PageHeader } from '../../../components/PageHeader';
 import { StatusChip } from '../../../components/StatusChip';
 import { EmptyState } from '../../../components/EmptyState';
+import { ErrorAlert } from '../../../components/ErrorAlert';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { queryKeys } from '../../../lib/queryKeys';
 import { addContract, getDebrisTypes, getProject, getSites, getUsers } from '../api';
 import { useAuth } from '../../../auth/AuthContext';
@@ -45,7 +47,13 @@ export function ProjectDetailPage() {
   const canEdit = Boolean(user && hasPermission(user.role, 'setup:edit'));
   const [contractDialogOpen, setContractDialogOpen] = useState(false);
 
-  const { data: project, isLoading } = useQuery({
+  const {
+    data: project,
+    isLoading,
+    isError: projectError,
+    error: projectErrorObj,
+    refetch: refetchProject,
+  } = useQuery({
     queryKey: queryKeys.project(projectId),
     queryFn: () => getProject(projectId),
   });
@@ -85,6 +93,9 @@ export function ProjectDetailPage() {
   const projectTrucks = trucks.filter((t) => t.projectId === projectId);
 
   if (isLoading) return null;
+  if (projectError) {
+    return <QueryErrorState error={projectErrorObj} onRetry={() => refetchProject()} />;
+  }
   if (!project) {
     return <EmptyState title="Project not found" description="It may have been removed." />;
   }
@@ -241,6 +252,7 @@ export function ProjectDetailPage() {
         <form onSubmit={handleSubmit((values) => addContractMutation.mutate(values))}>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
+              <ErrorAlert error={addContractMutation.error} />
               <Controller
                 name="contractNumber"
                 control={control}

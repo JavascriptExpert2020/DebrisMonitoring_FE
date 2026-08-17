@@ -18,6 +18,8 @@ import type { GridColDef } from '@mui/x-data-grid';
 import { PageHeader } from '../../../components/PageHeader';
 import { DataTable } from '../../../components/DataTable';
 import { EmptyState } from '../../../components/EmptyState';
+import { ErrorAlert } from '../../../components/ErrorAlert';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { queryKeys } from '../../../lib/queryKeys';
 import { createDebrisType, getDebrisTypes, getProjects } from '../api';
 import { DEBRIS_CATEGORIES } from '../../../lib/constants';
@@ -41,7 +43,13 @@ export function DebrisTypesPage() {
   const [projectId, setProjectId] = useState('');
 
   const { data: projects = [] } = useQuery({ queryKey: queryKeys.projects, queryFn: getProjects });
-  const { data: debrisTypes = [], isLoading } = useQuery({
+  const {
+    data: debrisTypes = [],
+    isLoading,
+    isError: debrisTypesError,
+    error: debrisTypesErrorObj,
+    refetch: refetchDebrisTypes,
+  } = useQuery({
     queryKey: queryKeys.debrisTypes,
     queryFn: getDebrisTypes,
   });
@@ -116,7 +124,9 @@ export function DebrisTypesPage() {
           </Stack>
         }
       />
-      {!isLoading && projectId && visibleDebrisTypes.length === 0 ? (
+      {debrisTypesError ? (
+        <QueryErrorState error={debrisTypesErrorObj} onRetry={() => refetchDebrisTypes()} />
+      ) : !isLoading && projectId && visibleDebrisTypes.length === 0 ? (
         <EmptyState
           title="No debris types priced yet"
           description="Add the debris types this project pays for and the rate for each."
@@ -130,6 +140,7 @@ export function DebrisTypesPage() {
         <form onSubmit={handleSubmit((values) => createMutation.mutate(values))}>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
+              <ErrorAlert error={createMutation.error} />
               <Controller
                 name="name"
                 control={control}

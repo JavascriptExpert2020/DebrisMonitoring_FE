@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { GridColDef } from '@mui/x-data-grid';
 import { PageHeader } from '../../../components/PageHeader';
 import { DataTable } from '../../../components/DataTable';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { ReviewStatusChip } from '../../../components/ReviewStatusChip';
 import { queryKeys } from '../../../lib/queryKeys';
 import { getHaulTickets } from '../api';
@@ -16,7 +17,13 @@ import { canAccessProject } from '../../../lib/projectScope';
 export function HaulTicketsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: allTickets = [], isLoading } = useQuery({
+  const {
+    data: allTickets = [],
+    isLoading,
+    isError: ticketsError,
+    error: ticketsErrorObj,
+    refetch: refetchTickets,
+  } = useQuery({
     queryKey: queryKeys.haulTickets,
     queryFn: getHaulTickets,
   });
@@ -58,14 +65,18 @@ export function HaulTicketsPage() {
         title="Haul Tickets"
         description="Every truckload — roadside load, dump-site measure, and disposal, joined into one record."
       />
-      <DataTable
-        rows={tickets}
-        columns={columns}
-        loading={isLoading}
-        getRowId={(row) => row.id}
-        onRowClick={(params) => navigate(`/haul-tickets/${params.id}`)}
-        sx={{ cursor: 'pointer' }}
-      />
+      {ticketsError ? (
+        <QueryErrorState error={ticketsErrorObj} onRetry={() => refetchTickets()} />
+      ) : (
+        <DataTable
+          rows={tickets}
+          columns={columns}
+          loading={isLoading}
+          getRowId={(row) => row.id}
+          onRowClick={(params) => navigate(`/haul-tickets/${params.id}`)}
+          sx={{ cursor: 'pointer' }}
+        />
+      )}
     </>
   );
 }

@@ -12,6 +12,7 @@ import {
   Typography,
 } from '@mui/material';
 import { PhotoCapture } from '../../../components/PhotoCapture';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { SignaturePad } from '../../../components/SignaturePad';
 import { QueuedOfflineNotice } from '../../../components/QueuedOfflineNotice';
 import { QrCodeDisplay } from '../../../components/QrCodeDisplay';
@@ -297,6 +298,8 @@ export function CertifyTruckPage() {
         onChange={setSignature}
         savedValue={user?.signatureDataUrl}
       />
+
+      <ErrorAlert error={certifyMutation.error} />
 
       <Button
         variant="contained"

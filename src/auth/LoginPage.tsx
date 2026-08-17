@@ -1,65 +1,44 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { useMutation } from '@tanstack/react-query';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { isAxiosError } from 'axios';
+import { Alert, Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from './AuthContext';
-import { ALL_ROLES, type Role } from '../types/domain';
+import { login } from './api';
 import { getDefaultRoute } from '../lib/roles';
-import { getUsers } from '../features/setup/api';
-import { queryKeys } from '../lib/queryKeys';
 import logo from '../assets/logo.png';
 
-const ROLE_LABELS: Record<Role, string> = {
-  Administrator: 'Administrator',
-  ProjectManager: 'Project Manager',
-  ClientViewer: 'Client Viewer',
-  TruckCertifier: 'Truck Certifier',
-  FieldMonitor: 'Field Monitor',
-  TowerMonitor: 'Tower Monitor',
-  HtsMonitor: 'HTS Monitor',
-};
+const loginSchema = z.object({
+  email: z.string().email('Enter a valid email'),
+  password: z.string().min(1, 'Password is required'),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login: setSession } = useAuth();
   const navigate = useNavigate();
-  const { data: users = [] } = useQuery({ queryKey: queryKeys.users, queryFn: getUsers });
 
-  const [role, setRole] = useState<Role>('ProjectManager');
-  const [userId, setUserId] = useState('');
+  const { control, handleSubmit } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
 
-  const roleUsers = users.filter((u) => u.role === role && u.active);
+  const loginMutation = useMutation({
+    mutationFn: (values: LoginFormValues) => login(values.email, values.password),
+    onSuccess: (user) => {
+      setSession(user);
+      navigate(getDefaultRoute(user.role), { replace: true });
+    },
+  });
 
-  useEffect(() => {
-    if (!roleUsers.find((u) => u.id === userId)) {
-      setUserId(roleUsers[0]?.id ?? '');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, users]);
-
-  const selectedUser = roleUsers.find((u) => u.id === userId);
-
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!selectedUser) return;
-    login({
-      id: selectedUser.id,
-      name: selectedUser.name,
-      role: selectedUser.role,
-      projectIds: selectedUser.projectIds,
-      signatureDataUrl: selectedUser.signatureDataUrl,
-    });
-    navigate(getDefaultRoute(role), { replace: true });
-  };
+  const errorMessage = loginMutation.isError
+    ? isAxiosError(loginMutation.error) && loginMutation.error.response?.status === 401
+      ? 'Incorrect email or password.'
+      : 'Unable to sign in right now. Please try again.'
+    : null;
 
   return (
     <Box
@@ -80,48 +59,51 @@ export function LoginPage() {
             Beacon Monitoring
           </Typography>
           <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 3 }}>
-            Pick your role, then sign in as yourself — your assigned project(s) and saved
-            signature come along with your account.
+            Sign in with your Beacon Monitoring account.
           </Typography>
-          <Box component="form" onSubmit={handleSubmit}>
+          <Box component="form" onSubmit={handleSubmit((values) => loginMutation.mutate(values))}>
             <Stack spacing={2}>
-              <TextField
-                select
-                label="Role"
-                value={role}
-                onChange={(e) => setRole(e.target.value as Role)}
-                fullWidth
+              {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+
+              <Controller
+                name="email"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    label="Email"
+                    type="email"
+                    autoComplete="username"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  />
+                )}
+              />
+
+              <Controller
+                name="password"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    label="Password"
+                    type="password"
+                    autoComplete="current-password"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  />
+                )}
+              />
+
+              <Button
+                type="submit"
+                variant="contained"
+                size="large"
+                disabled={loginMutation.isPending}
               >
-                {ALL_ROLES.map((r) => (
-                  <MenuItem key={r} value={r}>
-                    {ROLE_LABELS[r]}
-                  </MenuItem>
-                ))}
-              </TextField>
-
-              {roleUsers.length === 0 ? (
-                <Alert severity="warning">
-                  No {ROLE_LABELS[role]} users yet — create one in Setup → Users &amp; Roles first
-                  (sign in as Administrator to do that).
-                </Alert>
-              ) : (
-                <TextField
-                  select
-                  label="Sign in as"
-                  value={userId}
-                  onChange={(e) => setUserId(e.target.value)}
-                  fullWidth
-                >
-                  {roleUsers.map((u) => (
-                    <MenuItem key={u.id} value={u.id}>
-                      {u.name}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              )}
-
-              <Button type="submit" variant="contained" size="large" disabled={!selectedUser}>
-                Sign in
+                {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
               </Button>
             </Stack>
           </Box>

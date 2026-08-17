@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Autocomplete,
+  Box,
   Button,
   Dialog,
   DialogActions,
@@ -21,6 +22,8 @@ import type { GridColDef } from '@mui/x-data-grid';
 import { PageHeader } from '../../../components/PageHeader';
 import { DataTable } from '../../../components/DataTable';
 import { StatusChip } from '../../../components/StatusChip';
+import { ErrorAlert } from '../../../components/ErrorAlert';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { queryKeys } from '../../../lib/queryKeys';
 import { createUser, getProjects, getUsers, updateUser } from '../api';
 import { useAuth } from '../../../auth/AuthContext';
@@ -71,7 +74,16 @@ export function UsersPage() {
   const canEdit = Boolean(user && hasPermission(user.role, 'setup:edit'));
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const { data: users = [], isLoading } = useQuery({ queryKey: queryKeys.users, queryFn: getUsers });
+  const {
+    data: users = [],
+    isLoading,
+    isError: usersError,
+    error: usersErrorObj,
+    refetch: refetchUsers,
+  } = useQuery({
+    queryKey: queryKeys.users,
+    queryFn: getUsers,
+  });
   const { data: projects = [] } = useQuery({ queryKey: queryKeys.projects, queryFn: getProjects });
 
   const { control, handleSubmit, reset, watch } = useForm<UserFormValues>({
@@ -95,50 +107,85 @@ export function UsersPage() {
   });
 
   const columns: GridColDef[] = [
-    { field: 'name', headerName: 'Name', flex: 1, minWidth: 180 },
-    { field: 'email', headerName: 'Email', flex: 1.3, minWidth: 220 },
+    {
+      field: 'name',
+      headerName: 'Name',
+      flex: 1,
+      minWidth: 180,
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', height: '60px', minWidth: 0, width: '100%' }}>
+          <Typography variant="body2" noWrap>
+            {params.value}
+          </Typography>
+        </Box>
+      ),
+    },
+    {
+      field: 'email',
+      headerName: 'Email',
+      flex: 1.3,
+      minWidth: 220,
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', height: '60px', minWidth: 0, width: '100%' }}>
+          <Typography variant="body2" noWrap>
+            {params.value}
+          </Typography>
+        </Box>
+      ),
+    },
     {
       field: 'role',
       headerName: 'Role',
       width: 170,
-      renderCell: (params) => <StatusChip label={params.value} color="info" />,
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', height: '60px' }}>
+          <StatusChip label={params.value} color="info" />
+        </Box>
+      ),
     },
     {
       field: 'projectIds',
       headerName: 'Projects',
       flex: 1,
       minWidth: 200,
-      renderCell: (params) =>
-        params.row.role === 'Administrator' ? (
-          <Typography variant="body2" color="text.secondary">
-            All projects
-          </Typography>
-        ) : (
-          <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap' }}>
-            {(params.value as string[]).length === 0 ? (
-              <Typography variant="body2" color="text.secondary">
-                None assigned
-              </Typography>
-            ) : (
-              (params.value as string[]).map((id) => (
-                <StatusChip key={id} label={projects.find((p) => p.id === id)?.name ?? id} color="default" />
-              ))
-            )}
-          </Stack>
-        ),
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', height: '60px' }}>
+          {params.row.role === 'Administrator' ? (
+            <Typography variant="body2" color="text.secondary">
+              All projects
+            </Typography>
+          ) : (params.value as string[]).length === 0 ? (
+            <Typography variant="body2" color="text.secondary">
+              None assigned
+            </Typography>
+          ) : (
+            <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap' }}>
+              {(params.value as string[]).map((id) => (
+                <StatusChip
+                  key={id}
+                  label={projects.find((p) => p.id === id)?.name ?? id}
+                  color="default"
+                />
+              ))}
+            </Stack>
+          )}
+        </Box>
+      ),
     },
     {
       field: 'active',
       headerName: 'Active',
       width: 110,
       renderCell: (params) => (
-        <Switch
-          checked={params.value}
-          disabled={!canEdit}
-          onChange={(e) =>
-            toggleActiveMutation.mutate({ id: params.row.id, active: e.target.checked })
-          }
-        />
+        <Box sx={{ display: 'flex', alignItems: 'center', height: '60px' }}>
+          <Switch
+            checked={params.value}
+            disabled={!canEdit}
+            onChange={(e) =>
+              toggleActiveMutation.mutate({ id: params.row.id, active: e.target.checked })
+            }
+          />
+        </Box>
       ),
     },
   ];
@@ -156,13 +203,19 @@ export function UsersPage() {
           )
         }
       />
-      <DataTable rows={users} columns={columns} loading={isLoading} />
+      <ErrorAlert error={toggleActiveMutation.error} sx={{ mb: 2 }} />
+      {usersError ? (
+        <QueryErrorState error={usersErrorObj} onRetry={() => refetchUsers()} />
+      ) : (
+        <DataTable rows={users} columns={columns} loading={isLoading} />
+      )}
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>New User</DialogTitle>
         <form onSubmit={handleSubmit((values) => createMutation.mutate(values))}>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
+              <ErrorAlert error={createMutation.error} />
               <Controller
                 name="name"
                 control={control}
@@ -222,7 +275,9 @@ export function UsersPage() {
                           label="Assigned project"
                           placeholder="Select one project"
                           error={Boolean(fieldState.error)}
-                          helperText={fieldState.error?.message ?? 'This role is limited to a single project.'}
+                          helperText={
+                            fieldState.error?.message ?? 'This role is limited to a single project.'
+                          }
                         />
                       )}
                     />

@@ -8,6 +8,8 @@ export const queryKeys = {
   truck: (id: string) => ['trucks', id] as const,
   haulTickets: ['haulTickets'] as const,
   haulTicket: (id: string) => ['haulTickets', id] as const,
+  suggestedHaulTicketBarcode: ['haulTickets', 'suggestedBarcode'] as const,
+  suggestedHtsTicketBarcode: ['htsTickets', 'suggestedBarcode'] as const,
   reconciliationItems: ['reconciliationItems'] as const,
   htsTickets: ['htsTickets'] as const,
   htsTicket: (id: string) => ['htsTickets', id] as const,

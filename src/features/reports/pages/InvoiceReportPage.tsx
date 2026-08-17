@@ -5,19 +5,29 @@ import type { GridColDef } from '@mui/x-data-grid';
 import { PageHeader } from '../../../components/PageHeader';
 import { DataTable } from '../../../components/DataTable';
 import { PrintButton } from '../../../components/PrintButton';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { queryKeys } from '../../../lib/queryKeys';
 import { getInvoiceReport } from '../api';
 import { useAuth } from '../../../auth/AuthContext';
-import { getAccessibleProjectIds, projectScopeKey } from '../../../lib/projectScope';
+import { projectScopeKey } from '../../../lib/projectScope';
 import { downloadCsv } from '../../../lib/csvExport';
 
 export function InvoiceReportPage() {
   const { user } = useAuth();
-  const accessibleProjectIds = getAccessibleProjectIds(user);
-  const { data: rows = [], isLoading } = useQuery({
+  const {
+    data: rows = [],
+    isLoading,
+    isError: rowsError,
+    error: rowsErrorObj,
+    refetch: refetchRows,
+  } = useQuery({
     queryKey: queryKeys.invoiceReport(projectScopeKey(user)),
-    queryFn: () => getInvoiceReport(accessibleProjectIds),
+    queryFn: getInvoiceReport,
   });
+
+  if (rowsError) {
+    return <QueryErrorState error={rowsErrorObj} onRetry={() => refetchRows()} />;
+  }
 
   const columns: GridColDef[] = [
     { field: 'contractor', headerName: 'Contractor', flex: 1, minWidth: 220 },

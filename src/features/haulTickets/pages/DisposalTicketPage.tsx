@@ -19,6 +19,7 @@ import { SignaturePad } from '../../../components/SignaturePad';
 import { QueuedOfflineNotice } from '../../../components/QueuedOfflineNotice';
 import { QrScannerDialog } from '../../../components/QrScannerDialog';
 import { ProjectField } from '../../../components/ProjectField';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { queryKeys } from '../../../lib/queryKeys';
 import { getTrucks } from '../../trucks/api';
 import { findTicketAwaitingDisposal, submitDisposal } from '../api';
@@ -191,6 +192,8 @@ export function DisposalTicketPage() {
         </Button>
       </Stack>
 
+      <ErrorAlert error={lookupMutation.error} />
+
       {lookupDone && !foundTicket && (
         <Alert severity="warning">
           No ticket found awaiting Disposal for this barcode. You can still submit — it'll be sent
@@ -223,6 +226,8 @@ export function DisposalTicketPage() {
         onChange={setSignature}
         savedValue={user?.signatureDataUrl}
       />
+
+      <ErrorAlert error={submitMutation.error} />
 
       <Button
         variant="contained"

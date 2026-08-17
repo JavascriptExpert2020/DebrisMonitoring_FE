@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, Link, Stack, Typography } from '@mui/material';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState } from '../../components/EmptyState';
+import { QueryErrorState } from '../../components/QueryErrorState';
 import { StatusChip } from '../../components/StatusChip';
 import { queryKeys } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthContext';
@@ -17,23 +18,54 @@ function isToday(isoTimestamp: string) {
 export function MyTicketsPage() {
   const { user } = useAuth();
 
-  const { data: haulTickets = [], isLoading: haulLoading } = useQuery({
+  const {
+    data: haulTickets = [],
+    isLoading: haulLoading,
+    isError: haulError,
+    error: haulErrorObj,
+    refetch: refetchHaul,
+  } = useQuery({
     queryKey: queryKeys.haulTickets,
     queryFn: getHaulTickets,
     enabled: user?.role === 'FieldMonitor' || user?.role === 'TowerMonitor',
   });
-  const { data: htsTickets = [], isLoading: htsLoading } = useQuery({
+  const {
+    data: htsTickets = [],
+    isLoading: htsLoading,
+    isError: htsError,
+    error: htsErrorObj,
+    refetch: refetchHts,
+  } = useQuery({
     queryKey: queryKeys.htsTickets,
     queryFn: getHtsTickets,
     enabled: user?.role === 'HtsMonitor',
   });
-  const { data: trucks = [], isLoading: trucksLoading } = useQuery({
+  const {
+    data: trucks = [],
+    isLoading: trucksLoading,
+    isError: trucksError,
+    error: trucksErrorObj,
+    refetch: refetchTrucks,
+  } = useQuery({
     queryKey: queryKeys.trucks,
     queryFn: getTrucks,
     enabled: user?.role === 'TruckCertifier',
   });
 
   if (!user) return null;
+
+  if (haulError || htsError || trucksError) {
+    return (
+      <QueryErrorState
+        error={haulErrorObj ?? htsErrorObj ?? trucksErrorObj}
+        onRetry={() => {
+          void refetchHaul();
+          void refetchHts();
+          void refetchTrucks();
+        }}
+      />
+    );
+  }
 
   if (user.role === 'FieldMonitor') {
     const mine = haulTickets

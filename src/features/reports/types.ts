@@ -4,6 +4,8 @@ import type { Truck } from '../trucks/types';
 import type { ReviewHistoryEntry } from '../../types/domain';
 
 export interface ProductionReportRow {
+  /** Debris types are priced per project, so the same name can appear once per project — key rows by this, not the name. */
+  debrisTypeId: string;
   debrisTypeName: string;
   loadCount: number;
   totalQuantityCyd: number;

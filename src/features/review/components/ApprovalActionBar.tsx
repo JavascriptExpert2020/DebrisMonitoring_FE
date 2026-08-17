@@ -7,7 +7,7 @@ import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { submitReviewAction } from '../api';
-import { useAuth } from '../../../auth/AuthContext';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { queryKeys } from '../../../lib/queryKeys';
 import type { ReviewAction, ReviewableRecordType } from '../../../types/domain';
 
@@ -18,13 +18,12 @@ interface ApprovalActionBarProps {
 }
 
 export function ApprovalActionBar({ recordId, recordType, onActionComplete }: ApprovalActionBarProps) {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [note, setNote] = useState('');
 
   const mutation = useMutation({
     mutationFn: (action: ReviewAction) =>
-      submitReviewAction({ recordId, recordType, action, actor: user?.name ?? 'Unknown', note: note || undefined }),
+      submitReviewAction({ recordId, recordType, action, note: note || undefined }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.reviewQueue });
       queryClient.invalidateQueries({ queryKey: queryKeys.reviewHistory(recordId) });
@@ -37,6 +36,7 @@ export function ApprovalActionBar({ recordId, recordType, onActionComplete }: Ap
 
   return (
     <Stack spacing={1.5}>
+      <ErrorAlert error={mutation.error} />
       <TextField
         label="Note (optional)"
         value={note}

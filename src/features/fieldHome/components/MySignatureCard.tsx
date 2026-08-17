@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import { SignaturePad } from '../../../components/SignaturePad';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { useAuth } from '../../../auth/AuthContext';
 import { updateUser } from '../../setup/api';
 
@@ -67,6 +68,7 @@ export function MySignatureCard() {
           Draw your signature
         </Typography>
         <SignaturePad label="Signature" onChange={setDraft} />
+        <ErrorAlert error={saveMutation.error} sx={{ mt: 1.5 }} />
         <Stack direction="row" spacing={1.5} sx={{ mt: 1.5 }}>
           <Button
             variant="contained"

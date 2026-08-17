@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { GridColDef } from '@mui/x-data-grid';
 import { PageHeader } from '../../../components/PageHeader';
 import { DataTable } from '../../../components/DataTable';
+import { QueryErrorState } from '../../../components/QueryErrorState';
 import { ReviewStatusChip } from '../../../components/ReviewStatusChip';
 import { StatusChip } from '../../../components/StatusChip';
 import { queryKeys } from '../../../lib/queryKeys';
@@ -15,7 +16,13 @@ import { canAccessProject } from '../../../lib/projectScope';
 export function HtsTicketsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: allTickets = [], isLoading } = useQuery({
+  const {
+    data: allTickets = [],
+    isLoading,
+    isError: ticketsError,
+    error: ticketsErrorObj,
+    refetch: refetchTickets,
+  } = useQuery({
     queryKey: queryKeys.htsTickets,
     queryFn: getHtsTickets,
   });
@@ -47,14 +54,18 @@ export function HtsTicketsPage() {
         title="HTS Tickets"
         description="Hazardous trees, limbs, and stumps — documented before a crew cuts, so the claim can prove the danger was real."
       />
-      <DataTable
-        rows={tickets}
-        columns={columns}
-        loading={isLoading}
-        getRowId={(row) => row.id}
-        onRowClick={(params) => navigate(`/hts-tickets/${params.id}`)}
-        sx={{ cursor: 'pointer' }}
-      />
+      {ticketsError ? (
+        <QueryErrorState error={ticketsErrorObj} onRetry={() => refetchTickets()} />
+      ) : (
+        <DataTable
+          rows={tickets}
+          columns={columns}
+          loading={isLoading}
+          getRowId={(row) => row.id}
+          onRowClick={(params) => navigate(`/hts-tickets/${params.id}`)}
+          sx={{ cursor: 'pointer' }}
+        />
+      )}
     </>
   );
 }

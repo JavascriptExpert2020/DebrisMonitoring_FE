@@ -3,6 +3,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Link, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { PhotoCapture } from '../../../components/PhotoCapture';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { SignaturePad } from '../../../components/SignaturePad';
 import { LocationPicker } from '../../../components/LocationPicker';
 import { QueuedOfflineNotice } from '../../../components/QueuedOfflineNotice';
@@ -44,10 +45,23 @@ export function NewHtsTicketPage() {
     queryKey: queryKeys.debrisTypes,
     queryFn: getDebrisTypes,
   });
+  const { data: suggestedBarcode } = useQuery({
+    queryKey: queryKeys.suggestedHtsTicketBarcode,
+    queryFn: getSuggestedHtsPaperTicketBarcode,
+  });
 
   const [projectId, setProjectId] = useState('');
   const [type, setType] = useState<HtsTicketType>('HazardousTree');
-  const [paperTicketBarcode, setPaperTicketBarcode] = useState(getSuggestedHtsPaperTicketBarcode());
+  const [paperTicketBarcode, setPaperTicketBarcode] = useState('');
+
+  useEffect(() => {
+    if (suggestedBarcode && !paperTicketBarcode) setPaperTicketBarcode(suggestedBarcode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggestedBarcode]);
+
+  const nextSuggestedBarcode = async () => {
+    setPaperTicketBarcode(await getSuggestedHtsPaperTicketBarcode());
+  };
   const [debrisTypeId, setDebrisTypeId] = useState('');
   const [diameterInches, setDiameterInches] = useState('');
   const [lat, setLat] = useState(0);
@@ -114,7 +128,7 @@ export function NewHtsTicketPage() {
         <QueuedOfflineNotice
           title="New HTS Ticket"
           onDone={() => {
-            setPaperTicketBarcode(getSuggestedHtsPaperTicketBarcode());
+            nextSuggestedBarcode();
             setDiameterInches('');
             setHazardPhoto([]);
             setThreatPhoto([]);
@@ -142,7 +156,7 @@ export function NewHtsTicketPage() {
           <Link
             component="button"
             onClick={() => {
-              setPaperTicketBarcode(getSuggestedHtsPaperTicketBarcode());
+              nextSuggestedBarcode();
               setDiameterInches('');
               setHazardPhoto([]);
               setThreatPhoto([]);
@@ -256,6 +270,8 @@ export function NewHtsTicketPage() {
         onChange={setSignature}
         savedValue={user?.signatureDataUrl}
       />
+
+      <ErrorAlert error={createMutation.error} />
 
       <Button
         variant="contained"

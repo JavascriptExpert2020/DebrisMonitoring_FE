@@ -1,19 +1,12 @@
-import { useRef } from 'react';
-import { Box, Button, IconButton, Stack, Typography } from '@mui/material';
+import { useRef, useState } from 'react';
+import { Box, Button, CircularProgress, IconButton, Stack, Typography } from '@mui/material';
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import type { Photo } from '../types/domain';
 import { placeholderPhotoUrl } from '../lib/placeholderImage';
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
+import { uploadPhotoFile } from '../lib/uploadApi';
+import { ErrorAlert } from './ErrorAlert';
 
 function makePhoto(url: string, caption: string): Photo {
   return { id: `photo-${Date.now()}-${Math.round(Math.random() * 1e6)}`, url, caption, takenAt: new Date().toISOString() };
@@ -29,6 +22,8 @@ interface PhotoCaptureProps {
 
 export function PhotoCapture({ label, multiple = false, photos, onChange }: PhotoCaptureProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<unknown>(null);
 
   const addPhoto = (photo: Photo) => {
     onChange(multiple ? [...photos, photo] : [photo]);
@@ -37,10 +32,18 @@ export function PhotoCapture({ label, multiple = false, photos, onChange }: Phot
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
     const files = Array.from(fileList);
-    const newPhotos = await Promise.all(
-      files.map(async (file) => makePhoto(await readFileAsDataUrl(file), file.name)),
-    );
-    onChange(multiple ? [...photos, ...newPhotos] : [newPhotos[0]]);
+    setError(null);
+    setUploading(true);
+    try {
+      const newPhotos = await Promise.all(
+        files.map(async (file) => makePhoto(await uploadPhotoFile(file), file.name)),
+      );
+      onChange(multiple ? [...photos, ...newPhotos] : [newPhotos[0]]);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const useSample = () => {
@@ -97,15 +100,28 @@ export function PhotoCapture({ label, multiple = false, photos, onChange }: Phot
         ))}
         {showButtons && (
           <Stack direction="row" spacing={1}>
-            <Button size="small" variant="outlined" startIcon={<UploadFileOutlinedIcon />} onClick={() => inputRef.current?.click()}>
-              Upload
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={uploading ? <CircularProgress size={14} /> : <UploadFileOutlinedIcon />}
+              disabled={uploading}
+              onClick={() => inputRef.current?.click()}
+            >
+              {uploading ? 'Uploading…' : 'Upload'}
             </Button>
-            <Button size="small" variant="text" startIcon={<AutoAwesomeOutlinedIcon />} onClick={useSample}>
+            <Button
+              size="small"
+              variant="text"
+              startIcon={<AutoAwesomeOutlinedIcon />}
+              onClick={useSample}
+              disabled={uploading}
+            >
               Use sample photo
             </Button>
           </Stack>
         )}
       </Stack>
+      <ErrorAlert error={error} sx={{ mt: 1 }} />
       <input
         ref={inputRef}
         type="file"

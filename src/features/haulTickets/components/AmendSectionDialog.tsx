@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from '@mui/material';
 import { PhotoCapture } from '../../../components/PhotoCapture';
 import { SignaturePad } from '../../../components/SignaturePad';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { useAuth } from '../../../auth/AuthContext';
 import type { Photo } from '../../../types/domain';
 
@@ -12,6 +13,7 @@ interface AmendSectionDialogProps {
   extraFields?: ReactNode;
   initialPhotos: Photo[];
   submitting: boolean;
+  error?: unknown;
   onClose: () => void;
   onSubmit: (photos: Photo[], signature: string) => void;
 }
@@ -23,6 +25,7 @@ export function AmendSectionDialog({
   extraFields,
   initialPhotos,
   submitting,
+  error,
   onClose,
   onSubmit,
 }: AmendSectionDialogProps) {
@@ -35,6 +38,7 @@ export function AmendSectionDialog({
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <Stack spacing={2.5} sx={{ mt: 1 }}>
+          <ErrorAlert error={error} />
           {extraFields}
           <PhotoCapture label="Photos" multiple photos={photos} onChange={setPhotos} />
           <SignaturePad label="Signature" onChange={setSignature} savedValue={user?.signatureDataUrl} />

@@ -18,6 +18,8 @@ import {
 } from '@mui/material';
 import { PageHeader } from '../../../components/PageHeader';
 import { EmptyState } from '../../../components/EmptyState';
+import { QueryErrorState } from '../../../components/QueryErrorState';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { PhotoGallery } from '../../../components/PhotoGallery';
 import { PhotoCapture } from '../../../components/PhotoCapture';
 import { ReviewStatusChip } from '../../../components/ReviewStatusChip';
@@ -53,7 +55,13 @@ export function HtsTicketDetailPage() {
   const [amendDiameter, setAmendDiameter] = useState('');
   const [amendDebrisTypeId, setAmendDebrisTypeId] = useState('');
 
-  const { data: ticket, isLoading } = useQuery({
+  const {
+    data: ticket,
+    isLoading,
+    isError: ticketError,
+    error: ticketErrorObj,
+    refetch: refetchTicket,
+  } = useQuery({
     queryKey: queryKeys.htsTicket(ticketId),
     queryFn: () => getHtsTicket(ticketId),
   });
@@ -91,6 +99,9 @@ export function HtsTicketDetailPage() {
   });
 
   if (isLoading) return null;
+  if (ticketError) {
+    return <QueryErrorState error={ticketErrorObj} onRetry={() => refetchTicket()} />;
+  }
   if (!ticket) {
     return <EmptyState title="Ticket not found" />;
   }
@@ -225,12 +236,16 @@ export function HtsTicketDetailPage() {
                 <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 600 }}>
                   Review History
                 </Typography>
-                <RecordHistoryTimeline recordId={ticket.id} />
-                {canReview && (
+                {canReview ? (
                   <>
+                    <RecordHistoryTimeline recordId={ticket.id} />
                     <Divider sx={{ my: 2 }} />
                     <ApprovalActionBar recordId={ticket.id} recordType="HtsTicket" />
                   </>
+                ) : (
+                  <Typography variant="body2" color="text.secondary">
+                    Visible to project managers and administrators.
+                  </Typography>
                 )}
               </CardContent>
             </Card>
@@ -242,6 +257,7 @@ export function HtsTicketDetailPage() {
         <DialogTitle>Add Stump Fill</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ mt: 1 }}>
+            <ErrorAlert error={addStumpFillMutation.error} />
             <PhotoCapture label="Hole filled and leveled" photos={fillPhoto} onChange={setFillPhoto} />
             <TextField
               label="Dirt used (cyd)"
@@ -268,6 +284,7 @@ export function HtsTicketDetailPage() {
         <DialogTitle>Amend Ticket</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ mt: 1 }}>
+            <ErrorAlert error={amendMutation.error} />
             <PhotoCapture label="Photo of the hazard" photos={amendHazardPhoto} onChange={setAmendHazardPhoto} />
             <PhotoCapture
               label="Photo of what it threatens"

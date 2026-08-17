@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import { PageHeader } from '../../../components/PageHeader';
+import { ErrorAlert } from '../../../components/ErrorAlert';
 import { queryKeys } from '../../../lib/queryKeys';
 import { getProjects } from '../../setup/api';
 import { generateReimbursementExport } from '../api';
@@ -62,6 +63,7 @@ export function ReimbursementExportPage() {
             >
               Generate Export
             </Button>
+            <ErrorAlert error={generateMutation.error} />
 
             {generateMutation.data && (
               <Stack spacing={1} sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
